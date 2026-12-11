@@ -1,0 +1,118 @@
+<main class="file-manager">
+  <section class="banner">
+    <div class="banner-img">
+      <img *ngIf="bannerImageUrl; else imagePlaceholder" [src]="bannerImageUrl" [alt]="pageTitle">
+      <ng-template #imagePlaceholder>
+        <span>No image added</span>
+      </ng-template>
+    </div>
+    <div class="banner-text">
+      <input
+        type="text"
+        [value]="pageTitle"
+        (input)="onTitleInput($event)"
+        placeholder="Add a title"
+        aria-label="Page title">
+      <textarea
+        rows="2"
+        [value]="pageDescription"
+        (input)="onDescriptionInput($event)"
+        placeholder="Add a description"
+        aria-label="Page description"></textarea>
+      <div class="banner-actions">
+        <button type="button" class="btn" (click)="bannerImageInput.click()">
+          {{ bannerImageUrl ? 'Change image' : 'Add image' }}
+        </button>
+        <button
+          *ngIf="bannerImageUrl"
+          type="button"
+          class="btn"
+          (click)="removeBannerImage()">
+          Remove image
+        </button>
+        <input
+          #bannerImageInput
+          type="file"
+          accept="image/*"
+          (change)="onBannerImageSelected($event)"
+          hidden>
+      </div>
+    </div>
+  </section>
+
+  <label
+    class="drop"
+    [class.over]="isDragging"
+    (dragenter)="onDragOver($event)"
+    (dragover)="onDragOver($event)"
+    (dragleave)="onDragLeave($event)"
+    (drop)="onDrop($event)">
+    <input type="file" multiple (change)="onFileInputChange($event)">
+    <strong>Choose files</strong> or drag them here
+    <small>You can select more than one file. Maximum file size: 10 MB per file.</small>
+  </label>
+
+  <p class="status" [class.error]="hasError" role="status" aria-live="polite">{{ statusMessage }}</p>
+  <p *ngIf="uploadsInProgress > 0" class="upload-progress" role="status">
+    Uploading {{ uploadsInProgress }} {{ uploadsInProgress === 1 ? 'file' : 'files' }}...
+  </p>
+
+  <div class="bar">
+    <h2>Uploaded files</h2>
+    <span>{{ fileSummary }}</span>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Size</th>
+          <th class="actions-heading">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngIf="uploadedFiles.length === 0">
+          <td colspan="3" class="empty">
+            No files uploaded in this session. Choose files above to get started.
+          </td>
+        </tr>
+        <tr *ngFor="let file of uploadedFiles">
+          <td class="name">{{ file.filename }}</td>
+          <td class="size">{{ formatSize(file.size) }}</td>
+          <td class="actions">
+            <button
+              type="button"
+              class="icon-btn"
+              disabled
+              [attr.aria-label]="'Download ' + file.filename"
+              title="Download API not implemented yet">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v12"></path>
+                <path d="m7 10 5 5 5-5"></path>
+                <path d="M5 21h14"></path>
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="icon-btn del"
+              disabled
+              [attr.aria-label]="'Delete ' + file.filename"
+              title="Delete API not implemented yet">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 6h18"></path>
+                <path d="M8 6V4h8v2"></path>
+                <path d="m19 6-1 14H6L5 6"></path>
+                <path d="M10 11v6"></path>
+                <path d="M14 11v6"></path>
+              </svg>
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="api-note">
+    Files are listed here after a successful upload. Listing, download, and delete APIs are not available yet.
+  </p>
+</main>
