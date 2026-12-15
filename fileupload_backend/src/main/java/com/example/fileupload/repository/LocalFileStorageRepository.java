@@ -19,8 +19,21 @@ public class LocalFileStorageRepository implements FileStorageRepository {
 
 	@Override
 	public void save(UUID id, byte[] contents) throws IOException {
-		Path destination = storageDirectory.resolve(id.toString()).normalize();
 		Files.createDirectories(storageDirectory);
-		Files.write(destination, contents, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
+		Files.write(pathFor(id), contents, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
+	}
+
+	@Override
+	public byte[] load(UUID id) throws IOException {
+		return Files.readAllBytes(pathFor(id));
+	}
+
+	@Override
+	public void delete(UUID id) throws IOException {
+		Files.deleteIfExists(pathFor(id));
+	}
+
+	private Path pathFor(UUID id) {
+		return storageDirectory.resolve(id.toString()).normalize();
 	}
 }

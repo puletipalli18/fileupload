@@ -12,7 +12,9 @@ describe('AppComponent', () => {
   let fileUploadService: jasmine.SpyObj<FileUploadService>;
 
   beforeEach(async(() => {
-    fileUploadService = jasmine.createSpyObj<FileUploadService>('FileUploadService', ['upload']);
+    fileUploadService = jasmine.createSpyObj<FileUploadService>(
+      'FileUploadService', ['list', 'upload', 'download', 'delete']);
+    fileUploadService.list.and.returnValue(of([]));
 
     TestBed.configureTestingModule({
       declarations: [AppComponent],
@@ -37,7 +39,8 @@ describe('AppComponent', () => {
       id: 'bca7ab94-78e1-4ec9-b32e-b33143c6c72d',
       filename: 'report.pdf',
       contentType: 'application/pdf',
-      size: 2048
+      size: 2048,
+      uploadedAt: '2026-12-12T06:00:00Z'
     };
     fileUploadService.upload.and.returnValue(of(uploaded));
 

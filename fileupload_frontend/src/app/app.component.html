@@ -72,9 +72,12 @@
         </tr>
       </thead>
       <tbody>
-        <tr *ngIf="uploadedFiles.length === 0">
+        <tr *ngIf="isLoadingFiles">
+          <td colspan="3" class="empty">Loading files...</td>
+        </tr>
+        <tr *ngIf="!isLoadingFiles && uploadedFiles.length === 0">
           <td colspan="3" class="empty">
-            No files uploaded in this session. Choose files above to get started.
+            No files uploaded yet. Choose files above to get started.
           </td>
         </tr>
         <tr *ngFor="let file of uploadedFiles">
@@ -84,9 +87,9 @@
             <button
               type="button"
               class="icon-btn"
-              disabled
+              (click)="downloadFile(file)"
               [attr.aria-label]="'Download ' + file.filename"
-              title="Download API not implemented yet">
+              [title]="'Download ' + file.filename">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 3v12"></path>
                 <path d="m7 10 5 5 5-5"></path>
@@ -96,9 +99,9 @@
             <button
               type="button"
               class="icon-btn del"
-              disabled
+              (click)="deleteFile(file)"
               [attr.aria-label]="'Delete ' + file.filename"
-              title="Delete API not implemented yet">
+              [title]="'Permanently delete ' + file.filename">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M3 6h18"></path>
                 <path d="M8 6V4h8v2"></path>
@@ -113,6 +116,6 @@
     </table>
   </div>
   <p class="api-note">
-    Files are listed here after a successful upload. Listing, download, and delete APIs are not available yet.
+    File metadata is kept in a temporary database and resets when the backend restarts. Deleting a file permanently removes its stored copy.
   </p>
 </main>

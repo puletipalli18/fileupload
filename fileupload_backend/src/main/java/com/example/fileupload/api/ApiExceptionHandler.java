@@ -2,6 +2,7 @@ package com.example.fileupload.api;
 
 import com.example.fileupload.service.FileStorageException;
 import com.example.fileupload.service.InvalidFileUploadException;
+import com.example.fileupload.service.UploadedFileNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -23,7 +24,12 @@ public class ApiExceptionHandler {
 
 	@ExceptionHandler(FileStorageException.class)
 	public ResponseEntity<ApiErrorResponse> handleStorageFailure(FileStorageException exception) {
-		return error(HttpStatus.INTERNAL_SERVER_ERROR, "Unable to save uploaded file");
+		return error(HttpStatus.INTERNAL_SERVER_ERROR, exception.getMessage());
+	}
+
+	@ExceptionHandler(UploadedFileNotFoundException.class)
+	public ResponseEntity<ApiErrorResponse> handleFileNotFound(UploadedFileNotFoundException exception) {
+		return error(HttpStatus.NOT_FOUND, exception.getMessage());
 	}
 
 	private ResponseEntity<ApiErrorResponse> error(HttpStatus status, String message) {

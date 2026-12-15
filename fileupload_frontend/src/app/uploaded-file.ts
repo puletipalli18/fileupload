@@ -3,4 +3,5 @@ export interface UploadedFile {
   filename: string;
   contentType: string;
   size: number;
+  uploadedAt: string;
 }

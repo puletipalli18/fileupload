@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS uploaded_file (
+    id VARCHAR(36) PRIMARY KEY,
+    filename VARCHAR(1024) NOT NULL,
+    content_type VARCHAR(255) NOT NULL,
+    size BIGINT NOT NULL,
+    uploaded_at TIMESTAMP WITH TIME ZONE NOT NULL
+);

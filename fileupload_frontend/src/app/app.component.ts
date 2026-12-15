@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnDestroy } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { finalize } from 'rxjs/operators';
 import { FileUploadService } from './file-upload.service';
 import { UploadedFile } from './uploaded-file';
@@ -9,18 +9,33 @@ import { UploadedFile } from './uploaded-file';
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css']
 })
-export class AppComponent implements OnDestroy {
+export class AppComponent implements OnInit, OnDestroy {
   pageTitle = 'File manager';
   pageDescription = 'Upload files, then download or delete them from the list.';
   uploadedFiles: UploadedFile[] = [];
   statusMessage = '';
   uploadsInProgress = 0;
+  isLoadingFiles = true;
   isDragging = false;
   hasError = false;
   bannerImageUrl: string | null = null;
 
   constructor(private readonly fileUploadService: FileUploadService) {
     document.title = this.pageTitle;
+  }
+
+  ngOnInit(): void {
+    this.fileUploadService.list().subscribe({
+      next: files => {
+        this.uploadedFiles = files;
+        this.isLoadingFiles = false;
+      },
+      error: error => {
+        this.isLoadingFiles = false;
+        this.hasError = true;
+        this.statusMessage = this.getRequestErrorMessage('load files', error);
+      }
+    });
   }
 
   get fileSummary(): string {
@@ -93,6 +108,7 @@ export class AppComponent implements OnDestroy {
         .subscribe({
           next: uploadedFile => {
             this.uploadedFiles = [uploadedFile, ...this.uploadedFiles];
+            this.hasError = false;
             this.statusMessage = `Uploaded "${uploadedFile.filename}".`;
           },
           error: error => {
@@ -100,6 +116,45 @@ export class AppComponent implements OnDestroy {
             this.statusMessage = this.getUploadErrorMessage(file, error);
           }
         });
+    });
+  }
+
+  downloadFile(file: UploadedFile): void {
+    this.fileUploadService.download(file.id).subscribe({
+      next: contents => {
+        const downloadUrl = URL.createObjectURL(contents);
+        const link = document.createElement('a');
+        link.href = downloadUrl;
+        link.download = file.filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+        this.hasError = false;
+        this.statusMessage = `Downloaded "${file.filename}".`;
+      },
+      error: error => {
+        this.hasError = true;
+        this.statusMessage = this.getRequestErrorMessage(`download "${file.filename}"`, error);
+      }
+    });
+  }
+
+  deleteFile(file: UploadedFile): void {
+    if (!window.confirm(`Permanently delete "${file.filename}"?`)) {
+      return;
+    }
+
+    this.fileUploadService.delete(file.id).subscribe({
+      next: () => {
+        this.uploadedFiles = this.uploadedFiles.filter(item => item.id !== file.id);
+        this.hasError = false;
+        this.statusMessage = `Deleted "${file.filename}".`;
+      },
+      error: error => {
+        this.hasError = true;
+        this.statusMessage = this.getRequestErrorMessage(`delete "${file.filename}"`, error);
+      }
     });
   }
 
@@ -128,11 +183,12 @@ export class AppComponent implements OnDestroy {
   }
 
   private getUploadErrorMessage(file: File, error: unknown): string {
+    const responseMessage = this.getResponseMessage(error);
+    if (responseMessage) {
+      return `Could not upload "${file.name}": ${responseMessage}`;
+    }
+
     if (error instanceof HttpErrorResponse) {
-      const responseMessage = this.getResponseMessage(error.error);
-      if (responseMessage) {
-        return `Could not upload "${file.name}": ${responseMessage}`;
-      }
       if (error.status === 0) {
         return `Could not connect to the backend while uploading "${file.name}". Check that it is running and try again.`;
       }
@@ -142,7 +198,25 @@ export class AppComponent implements OnDestroy {
     return `Upload failed for "${file.name}". Please try again.`;
   }
 
+  private getRequestErrorMessage(action: string, error: unknown): string {
+    const responseMessage = this.getResponseMessage(error);
+    if (responseMessage) {
+      return `Could not ${action}: ${responseMessage}`;
+    }
+
+    if (error instanceof HttpErrorResponse && error.status === 0) {
+      return `Could not connect to the backend to ${action}. Check that it is running and try again.`;
+    }
+    if (error instanceof HttpErrorResponse) {
+      return `Could not ${action} (HTTP ${error.status}).`;
+    }
+    return `Could not ${action}. Please try again.`;
+  }
+
   private getResponseMessage(body: unknown): string | null {
+    if (body instanceof HttpErrorResponse) {
+      body = body.error;
+    }
     if (typeof body !== 'object' || body === null || !('message' in body)) {
       return null;
     }

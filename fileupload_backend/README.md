@@ -1,12 +1,10 @@
 # fileupload_backend
 
-Java 17 Spring Boot REST service scaffold with multipart request support.
+Java 17 Spring Boot REST service for uploading, listing, downloading, and deleting files.
 
-## Requirements
+## Requirements and run
 
 - Java 17
-
-## Run
 
 From this directory:
 
@@ -15,28 +13,31 @@ From this directory:
 ```
 
 The health endpoint is available at `http://localhost:8080/actuator/health`.
-Multipart uploads are limited to 10 MB per file and request by default. Uploaded
-files are stored in the `uploads` directory by default; set `FILE_UPLOAD_DIR` to
-choose another storage directory.
+Multipart uploads are limited to 10 MB per file and request. Uploaded file
+contents are stored under UUID-based names in the `uploads` directory by
+default; set `FILE_UPLOAD_DIR` to choose another storage directory.
 
-## Upload API
+## Metadata database
 
-`POST /api/files` accepts a multipart form field named `file` and returns
-`201 Created` with the stored file's generated ID and metadata.
+File metadata is stored in the temporary H2 in-memory database
+`jdbc:h2:mem:fileupload`. The database is created when Spring Boot starts, and
+`src/main/resources/schema.sql` creates the `uploaded_file` table automatically.
+Metadata is cleared when the backend process stops. The actual uploaded files
+remain in the storage directory until deleted, so files left there after a
+restart are not listed by the API.
 
-```powershell
-curl.exe -F "file=@C:\path\to\file.pdf" http://localhost:8080/api/files
-```
+## File APIs
 
-The service is layered into the `api` controller/response layer, `service`
-validation and orchestration layer, and `repository` storage abstraction with a
-local filesystem implementation. Files are stored under a UUID-based name, so
-user-supplied filenames are not used as filesystem paths.
+- `POST /api/files` — upload one multipart field named `file`; returns `201`
+  with the generated ID and metadata.
+- `GET /api/files` — list all file metadata.
+- `GET /api/files/{id}` — retrieve metadata for one file.
+- `GET /api/files/{id}/download` — download the file as an attachment.
+- `DELETE /api/files/{id}` — permanently remove the stored file and its metadata;
+  returns `204`.
 
-## OpenAPI
-
-The OpenAPI JSON specification is available at
-`http://localhost:8080/v3/api-docs`. Browse and interact with the API at
+Unknown IDs return `404`. The OpenAPI specification is at
+`http://localhost:8080/v3/api-docs`; Swagger UI is at
 `http://localhost:8080/swagger-ui/index.html`.
 
 ## Build and test
@@ -44,6 +45,3 @@ The OpenAPI JSON specification is available at
 ```powershell
 .\mvnw.cmd test
 ```
-
-The project includes Spring MVC, validation, Actuator, Springdoc OpenAPI, and
-Spring Boot test dependencies.

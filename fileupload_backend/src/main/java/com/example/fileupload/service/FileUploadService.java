@@ -1,8 +1,13 @@
 package com.example.fileupload.service;
 
+import com.example.fileupload.repository.FileMetadataRepository;
 import com.example.fileupload.repository.FileStorageRepository;
+import com.example.fileupload.repository.StoredFile;
 import java.io.IOException;
+import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
@@ -11,9 +16,13 @@ import org.springframework.web.multipart.MultipartFile;
 public class FileUploadService {
 
 	private final FileStorageRepository fileStorageRepository;
+	private final FileMetadataRepository fileMetadataRepository;
 
-	public FileUploadService(FileStorageRepository fileStorageRepository) {
+	public FileUploadService(
+			FileStorageRepository fileStorageRepository,
+			FileMetadataRepository fileMetadataRepository) {
 		this.fileStorageRepository = fileStorageRepository;
+		this.fileMetadataRepository = fileMetadataRepository;
 	}
 
 	public FileUploadResult upload(MultipartFile file) {
@@ -26,6 +35,7 @@ public class FileUploadService {
 				? "application/octet-stream"
 				: file.getContentType();
 		UUID id = UUID.randomUUID();
+		Instant uploadedAt = Instant.now();
 
 		try {
 			fileStorageRepository.save(id, file.getBytes());
@@ -33,7 +43,46 @@ public class FileUploadService {
 			throw new FileStorageException("Unable to store uploaded file", exception);
 		}
 
-		return new FileUploadResult(id, filename, contentType, file.getSize());
+		StoredFile storedFile = new StoredFile(id, filename, contentType, file.getSize(), uploadedAt);
+		try {
+			fileMetadataRepository.save(storedFile);
+		} catch (DataAccessException exception) {
+			try {
+				fileStorageRepository.delete(id);
+			} catch (IOException cleanupException) {
+				exception.addSuppressed(cleanupException);
+			}
+			throw new FileStorageException("Unable to store uploaded file metadata", exception);
+		}
+
+		return new FileUploadResult(id, filename, contentType, file.getSize(), uploadedAt);
+	}
+
+	public List<StoredFile> listFiles() {
+		return fileMetadataRepository.findAll();
+	}
+
+	public StoredFile getFile(UUID id) {
+		return fileMetadataRepository.findById(id)
+				.orElseThrow(() -> new UploadedFileNotFoundException(id));
+	}
+
+	public byte[] downloadFile(StoredFile file) {
+		try {
+			return fileStorageRepository.load(file.id());
+		} catch (IOException exception) {
+			throw new FileStorageException("Unable to read uploaded file", exception);
+		}
+	}
+
+	public void deleteFile(UUID id) {
+		getFile(id);
+		try {
+			fileStorageRepository.delete(id);
+		} catch (IOException exception) {
+			throw new FileStorageException("Unable to delete uploaded file", exception);
+		}
+		fileMetadataRepository.deleteById(id);
 	}
 
 	private String getSafeFilename(String originalFilename) {
