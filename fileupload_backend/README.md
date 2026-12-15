@@ -40,6 +40,36 @@ The configured Azure container is created automatically when the application
 starts if it does not already exist. File metadata continues to use H2 unless
 the metadata repository is separately migrated.
 
+## Kafka development environment
+
+The local Kafka broker is a single-node KRaft instance for development. Start it
+from this directory with Docker Compose:
+
+```powershell
+docker compose up -d kafka
+```
+
+Create the upload-event topic (the application does not publish to it yet):
+
+```powershell
+docker compose exec kafka /opt/kafka/bin/kafka-topics.sh `
+  --bootstrap-server localhost:9092 `
+  --create --if-not-exists `
+  --topic file-uploaded `
+  --partitions 1 `
+  --replication-factor 1
+```
+
+The backend is configured to connect to `localhost:9092` and use the
+`file-uploaded` topic name. Override these with `KAFKA_BOOTSTRAP_SERVERS` and
+`FILE_UPLOAD_TOPIC`. Stop the broker with `docker compose down`; its data remains
+in the `kafka_data` volume.
+
+This step only prepares the broker and application connection settings. Upload
+handling still writes metadata directly to H2 and does not send Kafka events;
+event publishing, metadata persistence from a consumer, and Gmail notifications
+are separate follow-up changes.
+
 ## Metadata database
 
 File metadata is stored in the temporary H2 in-memory database
