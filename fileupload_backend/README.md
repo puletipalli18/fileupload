@@ -49,7 +49,7 @@ from this directory with Docker Compose:
 docker compose up -d kafka
 ```
 
-Create the upload-event topic (the application does not publish to it yet):
+Create the upload-event topic:
 
 ```powershell
 docker compose exec kafka /opt/kafka/bin/kafka-topics.sh `
@@ -60,15 +60,14 @@ docker compose exec kafka /opt/kafka/bin/kafka-topics.sh `
   --replication-factor 1
 ```
 
-The backend is configured to connect to `localhost:9092` and use the
-`file-uploaded` topic name. Override these with `KAFKA_BOOTSTRAP_SERVERS` and
-`FILE_UPLOAD_TOPIC`. Stop the broker with `docker compose down`; its data remains
-in the `kafka_data` volume.
+The backend connects to `localhost:9092` and publishes a JSON `FileUploadedEvent`
+to `file-uploaded` after the file and its current H2 metadata have been saved.
+The message key is the file ID. Override the broker address and topic with
+`KAFKA_BOOTSTRAP_SERVERS` and `FILE_UPLOAD_TOPIC`. Stop the broker with
+`docker compose down`; its data remains in the `kafka_data` volume.
 
-This step only prepares the broker and application connection settings. Upload
-handling still writes metadata directly to H2 and does not send Kafka events;
-event publishing, metadata persistence from a consumer, and Gmail notifications
-are separate follow-up changes.
+There is not yet a Kafka consumer, so no Gmail notification is sent and metadata
+is still saved directly to H2. Those are follow-up changes.
 
 ## Metadata database
 

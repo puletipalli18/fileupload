@@ -1,6 +1,7 @@
 package com.example.fileupload;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -12,6 +13,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.UUID;
+import com.example.fileupload.messaging.FileUploadedEvent;
+import com.example.fileupload.messaging.FileUploadedEventPublisher;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -19,6 +22,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -34,6 +38,9 @@ class FileuploadBackendApplicationTests {
 
 	@Autowired
 	private MockMvc mockMvc;
+
+	@MockitoBean
+	private FileUploadedEventPublisher fileUploadedEventPublisher;
 
 	@Test
 	void contextLoads() {
@@ -67,6 +74,15 @@ class FileuploadBackendApplicationTests {
 				.andReturn();
 
 		UUID id = idFromLocation(uploadResult);
+		org.mockito.ArgumentCaptor<FileUploadedEvent> eventCaptor =
+				org.mockito.ArgumentCaptor.forClass(FileUploadedEvent.class);
+		verify(fileUploadedEventPublisher).publish(eventCaptor.capture());
+		assertThat(eventCaptor.getValue().id()).isEqualTo(id);
+		assertThat(eventCaptor.getValue().filename()).isEqualTo("hello.txt");
+		assertThat(eventCaptor.getValue().contentType()).isEqualTo("text/plain");
+		assertThat(eventCaptor.getValue().size()).isEqualTo(UPLOAD_CONTENTS.length);
+		assertThat(eventCaptor.getValue().uploadedAt()).isNotNull();
+
 		Path storedFile = STORAGE_DIRECTORY.resolve(id.toString());
 		assertThat(Files.readAllBytes(storedFile)).isEqualTo(UPLOAD_CONTENTS);
 

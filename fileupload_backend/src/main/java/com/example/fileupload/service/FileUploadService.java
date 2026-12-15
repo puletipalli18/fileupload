@@ -1,5 +1,7 @@
 package com.example.fileupload.service;
 
+import com.example.fileupload.messaging.FileUploadedEvent;
+import com.example.fileupload.messaging.FileUploadedEventPublisher;
 import com.example.fileupload.repository.FileMetadataRepository;
 import com.example.fileupload.repository.FileStorageRepository;
 import com.example.fileupload.repository.StoredFile;
@@ -17,12 +19,15 @@ public class FileUploadService {
 
 	private final FileStorageRepository fileStorageRepository;
 	private final FileMetadataRepository fileMetadataRepository;
+	private final FileUploadedEventPublisher fileUploadedEventPublisher;
 
 	public FileUploadService(
 			FileStorageRepository fileStorageRepository,
-			FileMetadataRepository fileMetadataRepository) {
+			FileMetadataRepository fileMetadataRepository,
+			FileUploadedEventPublisher fileUploadedEventPublisher) {
 		this.fileStorageRepository = fileStorageRepository;
 		this.fileMetadataRepository = fileMetadataRepository;
+		this.fileUploadedEventPublisher = fileUploadedEventPublisher;
 	}
 
 	public FileUploadResult upload(MultipartFile file) {
@@ -54,6 +59,9 @@ public class FileUploadService {
 			}
 			throw new FileStorageException("Unable to store uploaded file metadata", exception);
 		}
+
+		fileUploadedEventPublisher.publish(
+				new FileUploadedEvent(id, filename, contentType, file.getSize(), uploadedAt));
 
 		return new FileUploadResult(id, filename, contentType, file.getSize(), uploadedAt);
 	}
