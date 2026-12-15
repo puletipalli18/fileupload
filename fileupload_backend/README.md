@@ -17,6 +17,29 @@ Multipart uploads are limited to 10 MB per file and request. Uploaded file
 contents are stored under UUID-based names in the `uploads` directory by
 default; set `FILE_UPLOAD_DIR` to choose another storage directory.
 
+### Storage providers
+
+Local storage remains the default:
+
+```powershell
+$env:FILE_STORAGE_PROVIDER="local"
+$env:FILE_UPLOAD_DIR="uploads"
+.\mvnw.cmd spring-boot:run
+```
+
+To store file contents in Azure Blob Storage:
+
+```powershell
+$env:FILE_STORAGE_PROVIDER="azure"
+$env:AZURE_STORAGE_CONNECTION_STRING="<storage-account-connection-string>"
+$env:AZURE_STORAGE_CONTAINER="file-upload"
+.\mvnw.cmd spring-boot:run
+```
+
+The configured Azure container is created automatically when the application
+starts if it does not already exist. File metadata continues to use H2 unless
+the metadata repository is separately migrated.
+
 ## Metadata database
 
 File metadata is stored in the temporary H2 in-memory database

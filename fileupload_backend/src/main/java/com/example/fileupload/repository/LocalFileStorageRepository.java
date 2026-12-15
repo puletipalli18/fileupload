@@ -6,9 +6,14 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Repository;
 
 @Repository
+@ConditionalOnProperty(
+		name = "fileupload.storage.provider",
+		havingValue = "local",
+		matchIfMissing = true)
 public class LocalFileStorageRepository implements FileStorageRepository {
 
 	private final Path storageDirectory;

@@ -22,7 +22,10 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.MockMvc;
 
-@SpringBootTest(properties = "fileupload.storage.location=target/test-upload-storage")
+@SpringBootTest(properties = {
+		"fileupload.storage.provider=local",
+		"fileupload.storage.location=target/test-upload-storage"
+})
 @AutoConfigureMockMvc
 class FileuploadBackendApplicationTests {
 
