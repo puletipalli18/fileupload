@@ -66,8 +66,20 @@ The message key is the file ID. Override the broker address and topic with
 `KAFKA_BOOTSTRAP_SERVERS` and `FILE_UPLOAD_TOPIC`. Stop the broker with
 `docker compose down`; its data remains in the `kafka_data` volume.
 
-There is not yet a Kafka consumer, so no Gmail notification is sent and metadata
-is still saved directly to H2. Those are follow-up changes.
+The Kafka consumer sends a plain-text Gmail notification for each event. Set
+these variables before starting the backend:
+
+```powershell
+$env:GMAIL_USERNAME="your-account@gmail.com"
+$env:GMAIL_APP_PASSWORD="your-16-character-google-app-password"
+$env:FILE_UPLOAD_NOTIFICATION_TO="recipient@gmail.com"
+.\mvnw.cmd spring-boot:run
+```
+
+Use a Google App Password (requires 2-Step Verification), not your normal
+Google account password. Do not commit credentials. New consumer groups read
+existing events from the beginning. Metadata is still saved directly to H2;
+moving it to the consumer is a separate follow-up.
 
 ## Metadata database
 

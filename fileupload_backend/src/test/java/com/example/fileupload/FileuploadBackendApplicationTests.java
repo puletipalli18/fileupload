@@ -28,7 +28,8 @@ import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest(properties = {
 		"fileupload.storage.provider=local",
-		"fileupload.storage.location=target/test-upload-storage"
+		"fileupload.storage.location=target/test-upload-storage",
+		"spring.kafka.listener.auto-startup=false"
 })
 @AutoConfigureMockMvc
 class FileuploadBackendApplicationTests {
